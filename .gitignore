@@ -1,0 +1,14 @@
+# Secrets
+.env
+
+# Patient data: never commit images or worklist entries
+samples/
+worklists/
+*.dcm
+*.wl
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

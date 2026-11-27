@@ -1,0 +1,16 @@
+{
+  "Name": "MODALITY-SIMULATOR",
+  "DicomAet": "MODSIM",
+  "DicomPort": 4242,
+  "RemoteAccessAllowed": true,
+  "AuthenticationEnabled": false,
+  "DicomModalities": {
+    "PACS": {
+      "AET": "ORTHANC",
+      "Host": "orthanc",
+      "Port": 4242
+    }
+  },
+  "DicomAlwaysAllowEcho": true,
+  "DicomAlwaysAllowStore": true
+}

@@ -1,0 +1,33 @@
+# Cloud / production override.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#
+# - Puts Caddy in front of Orthanc with automatic HTTPS (Let's Encrypt).
+# - Stops publishing Orthanc's HTTP port 8042 to the internet.
+# - Keeps DICOM 4242 published: restrict it with your cloud firewall to the
+#   IPs of your modalities / VPN only.
+
+services:
+  orthanc:
+    ports: !override
+      - "${ORTHANC_DICOM_PORT:-4242}:4242"
+    environment:
+      VERBOSE_ENABLED: "false"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [orthanc]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:

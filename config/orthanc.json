@@ -1,0 +1,77 @@
+{
+  "Name": "ORTHANC-PACS",
+
+  "DicomAet": "ORTHANC",
+  "DicomPort": 4242,
+  "DicomCheckCalledAet": false,
+
+  "RemoteAccessAllowed": true,
+  "AuthenticationEnabled": true,
+
+  "StorageDirectory": "/var/lib/orthanc/db",
+  "StorageCompression": false,
+
+  "DicomModalities": {
+    "MODSIM": {
+      "AET": "MODSIM",
+      "Host": "modality-sim",
+      "Port": 4242,
+      "AllowEcho": true,
+      "AllowFind": true,
+      "AllowFindWorklist": true,
+      "AllowGet": true,
+      "AllowMove": true,
+      "AllowStore": true
+    }
+  },
+  "DicomAlwaysAllowEcho": true,
+  "DicomAlwaysAllowStore": false,
+  "DicomAlwaysAllowFind": false,
+  "DicomAlwaysAllowFindWorklist": false,
+  "DicomAlwaysAllowMove": false,
+  "DicomAlwaysAllowGet": false,
+
+  "PostgreSQL": {
+    "EnableIndex": true,
+    "EnableStorage": false,
+    "Host": "orthanc-db",
+    "Port": 5432,
+    "Database": "orthanc",
+    "Username": "orthanc",
+    "Lock": false,
+    "EnableSsl": false
+  },
+
+  "Worklists": {
+    "Enable": true,
+    "Database": "/var/lib/orthanc/worklists",
+    "FilterIssuerAet": false,
+    "LimitAnswers": 0
+  },
+
+  "DicomWeb": {
+    "Enable": true,
+    "Root": "/dicom-web/",
+    "EnableWado": true,
+    "WadoRoot": "/wado",
+    "Ssl": false,
+    "StudiesMetadata": "MainDicomTags",
+    "SeriesMetadata": "Full"
+  },
+
+  "OHIF": {
+    "DataSource": "dicom-web"
+  },
+
+  "StoneWebViewer": {
+    "DateFormat": "DD/MM/YYYY"
+  },
+
+  "OrthancExplorer2": {
+    "IsDefaultOrthancUI": true,
+    "UiOptions": {
+      "EnableOpenInOhifViewer3": true,
+      "EnableOpenInStoneWebViewer": true
+    }
+  }
+}

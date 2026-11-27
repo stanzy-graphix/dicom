@@ -1,0 +1,81 @@
+# Orthanc PACS + OHIF + Stone Web Viewer + Modality Worklist + PostgreSQL
+# Local usage:   docker compose up -d
+# Cloud usage:   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+name: orthanc-pacs
+
+services:
+  # ---------------------------------------------------------------------------
+  # PostgreSQL: stores the Orthanc index (patients/studies/series metadata).
+  # DICOM files themselves are kept in the orthanc-storage volume.
+  # ---------------------------------------------------------------------------
+  orthanc-db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: orthanc
+      POSTGRES_USER: orthanc
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - orthanc-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U orthanc -d orthanc"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # ---------------------------------------------------------------------------
+  # Orthanc: the DICOM server (PACS). The orthancteam image bundles the
+  # OHIF, Stone Web Viewer, DICOMweb, Worklists and PostgreSQL plugins.
+  # ---------------------------------------------------------------------------
+  orthanc:
+    build:
+      context: .
+      args:
+        ORTHANC_IMAGE_TAG: ${ORTHANC_IMAGE_TAG:-latest}
+        CONFIG: config/orthanc.json
+    image: orthanc-pacs/orthanc:local
+    restart: unless-stopped
+    depends_on:
+      orthanc-db:
+        condition: service_healthy
+    ports:
+      - "${ORTHANC_HTTP_PORT:-8042}:8042"   # Web UI, REST API, DICOMweb, viewers
+      - "${ORTHANC_DICOM_PORT:-4242}:4242"  # DICOM (C-ECHO / C-STORE / C-FIND / worklist)
+    volumes:
+      - orthanc-storage:/var/lib/orthanc/db
+      - worklists:/var/lib/orthanc/worklists
+    environment:
+      # Secrets come from .env so they never land in git.
+      ORTHANC__REGISTERED_USERS: |
+        {"${ORTHANC_ADMIN_USER:-admin}": "${ORTHANC_ADMIN_PASSWORD:?Set ORTHANC_ADMIN_PASSWORD in .env}"}
+      ORTHANC__POSTGRESQL__PASSWORD: ${POSTGRES_PASSWORD}
+      # Plugins shipped with the image that we want switched on.
+      DICOM_WEB_PLUGIN_ENABLED: "true"
+      STONE_WEB_VIEWER_PLUGIN_ENABLED: "true"
+      OHIF_PLUGIN_ENABLED: "true"
+      VERBOSE_ENABLED: "true"
+
+  # ---------------------------------------------------------------------------
+  # Simulated modality: a second, tiny Orthanc that plays the role of a
+  # CT/MR scanner so you can test C-ECHO, C-STORE and worklist queries
+  # without real hardware. Remove this service in production.
+  # ---------------------------------------------------------------------------
+  modality-sim:
+    build:
+      context: .
+      args:
+        ORTHANC_IMAGE_TAG: ${ORTHANC_IMAGE_TAG:-latest}
+        CONFIG: config/modality-sim.json
+    image: orthanc-pacs/modality-sim:local
+    restart: unless-stopped
+    profiles: ["test"]
+    ports:
+      - "8043:8042"
+    environment:
+      ORTHANC__AUTHENTICATION_ENABLED: "false"
+
+volumes:
+  orthanc-db:
+  orthanc-storage:
+  worklists:   # .wl files; managed with scripts/new-worklist.ps1
